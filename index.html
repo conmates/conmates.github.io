@@ -49,6 +49,8 @@ canvas{width:100%;border-radius:18px;background:#0c0817;border:2px solid var(--c
 .pf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;border:2px solid var(--card2);display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;overflow:auto;word-break:break-word}
 .pb{border-color:var(--pink);background:var(--logo) center/80% auto no-repeat,linear-gradient(145deg,#33205c,#170f2b)}
 .pt{transform:rotateY(180deg);background:var(--card);font-weight:700;font-size:.98rem;line-height:1.3}
+.pc.open{animation:lift .85s}
+@keyframes lift{50%{transform:translateY(-16px) scale(1.07)}}
 .pk.open{cursor:pointer}
 .pk.open:hover .pt,.pk.open:focus-visible .pt{border-color:var(--lime)}
 .board.lock .pc{pointer-events:none;opacity:.6}
@@ -84,25 +86,44 @@ const $=s=>document.querySelector(s),app=$("#app");
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const MODES={klasik:"Klasik",spicy:"Spicy",hardcore:"Hardcore",ozel:"Özel"};
 const CATS=["film karakteri","hayvan","yemek","ülke","süper kahraman","meslek","şarkı","market ürünü","çizgi film karakteri","mevsim","içecek","spor dalı","oyun karakteri","tatil yeri"];
+const X=(t,b)=>b.map(x=>t.split("#").join(x));
+const X2=(t,b,c)=>b.flatMap(x=>c.map(y=>t.split("#").join(x).split("$").join(y)));
+const S=t=>t.split("|");
 const Q={
-klasik:["{J}’in en sevdiği film hangisi?","{J} ıssız bir adaya düşse yanına ilk ne alır?","{J}’in telefonunda en çok hangi uygulama açık?","{J} piyangoyu kazansa ilk ne yapar?","{J}’in en utanç verici anısı ne?",
-"{J} bir günlüğüne görünmez olsa ne yapar?","{J} hangi ünlüyle akşam yemeği yemek isterdi?","{J} sabah uyanınca ilk ne yapar?","{J} bir yıl boyunca tek yemek yiyecek, hangisi?","{J} çocukken büyüyünce ne olmak isterdi?","{J} hangi konuda kendini herkesten iyi sanıyor?","{J} bir günlüğüne başkan olsa ilk kanunu ne olurdu?","{J} hangi süper gücü seçerdi?","{J} duşta en çok hangi şarkıyı söyler?","{J} en son neye kahkaha attı?",
-"{J} bir {C} olsaydı hangisi olurdu?","{J} hangi {C} gibi?"],
-trouble:["{J}’in senden sakladığı ama senin bildiğin şey ne?","Bu gruptan kim en kolay yalan söyler?","{J} hakkında en çok dedikodu yapılan şey ne?","{J} ile araba yolculuğunda en çok ne tartışırsınız?",
-"{J} telefonunda en garip ne saklıyor?","{J} en çok hangi yalanı söyler?","{J} grup sohbetinde en çok ne zaman susar?","{J} en son kimi sosyal medyada stalkladı?","{J} hangi sözünü hiç tutmadı?","{J} bu gruptan kimle yer değiştirmek isterdi?","{J} kavga çıksa ilk kimi arardı?","{J} en çok hangi konuda kıskanç?","{J} hangi alışkanlığını herkesten saklıyor?","{J} bu gruptan kimin sırrını biliyor?",
-"{J} gizliden gizliye hangi {C} hayranı?","{J} hangi {C} yüzünden en son tartıştı?"],
-hooot:["{J}’in ilk buluşmadaki en tipik hareketi ne?","{J}’i en çok hangi cümle etkiler?","{J}’in mesajlaşırken en büyük kırmızı bayrağı ne?","{J} için mükemmel randevu nasıl olur?",
-"{J} ilk mesajda ne yazar?","{J} hoşlandığı kişiye bunu nasıl belli eder?","{J} sevgiliye hangi lakabı takar?","{J} sevgilisine hangi şarkıyı gönderirdi?","{J} randevu için hangi mekânı seçer?","{J} flört ederken en çok hangi hatayı yapar?","{J} sevgilisinin hangi huyunu asla affetmez?","{J} hangi aşk filmi sahnesini yaşamak isterdi?","{J} mesajı gördükten sonra kaç dakika bekleyip cevap verir?","{J} flörtte kendini nasıl tanıtır?",
-"{J} aşk hayatını anlatsa hangi {C} gibi olurdu?","{J} randevuya {C} temalı gitse ne olurdu?"],
-trash:["Bir martı {J}’e mektup yazsa ne yazardı?","{J} ev hayvanı olarak hangi absürt hayvanı beslerdi?","Buzdolabındaki yoğurt konuşsa {J}’e ne derdi?","{J}’in müzik grubunun adı ne olurdu?",
-"{J} mahalleden neden kovulur?","{J}’in doğum günü pastasına ne yazılır?","{J} hangi ürünün reklam yüzü olurdu?","{J} dünya rekoru kırsa hangisinde kırardı?","{J} yeni bir dil icat etse ilk kelime ne olurdu?","{J} bir uzaylıya kendini nasıl tanıtır?","{J} sihirbaz olsa şovunun adı ne olurdu?","{J} kitap yazsa adı ne olurdu?","{J} fast food zinciri açsa menüdeki özel ürün ne olurdu?","{J} zaman makinesiyle nereye gider ve ne bozar?",
-"{J} ile {C} arasındaki ortak nokta ne?","Bir {C} {J}’e tavsiye verse ne derdi?"],
-battle:["{J}’in annesi ona hep ____ derdi.","{J}’in gizli yeteneği ____.","{J} toplantıda aniden ____ yaptı.","{J}’in hayatındaki en kötü fikir: ____.",
-"{J} kapıyı açtığında karşısında ____ vardı.","{J}’in dizisinin adı ____ olurdu.","{J} doğum gününde herkese ____ hediye etti.","{J} uçakta yanındakine ____ dedi.","{J}’in kimsenin bilmediği takma adı ____.","{J} market kasasında sırada ____ yaptı.","{J} dün gece rüyasında ____ gördü.","{J} iş görüşmesine ____ ile gitti.","{J} düğünde ____ yaptı.","{J}’in son Google araması: ____.",
-"{J} bir {C} gördü ve ____ yaptı.","{J} {C} yüzünden ____ oldu."]};
-Q.spicy=[...Q.trouble,...Q.hooot,"{J}’in en cesur flört denemesi neydi?","{J} bu gruptan kime flört mesajı atardı?","{J} hangi itirafı yapsa herkes şok olur?","{J} hayatında attığı en pişman olunacak mesaj neydi?","{J} bu gruptan kimle ıssız adada kalmak isterdi?","{J} en son kime yakınlaşmak istedi ama cesaret edemedi?","{J} sevgilisine hangi yalanı söyleyip yakalanmaz?","{J} gece 3’te hangi sırrını itiraf eder?"];
-Q.hardcore=[...Q.battle,"{J}’in vasiyeti: ____.","{J} hayatta kalma yarışmasında ____ yüzünden ilk elendi.","Dünyanın sonu geldi, {J} son sözü olarak ____ dedi.","{J}’in eski sevgilisi onu ____ diye anlatıyor.","Polis {J}’i durdurdu: “Bagajdaki ____ ne?”","{J} aile yemeğinde ____ itiraf etti.","{J}’in anı kitabının adı ____ olurdu.","{J}’in ömür boyu yasaklanma sebebi: ____."];
-Q.klasik=[...Q.klasik,...Q.trash];["trouble","hooot","trash","battle"].forEach(k=>delete Q[k]);
+klasik:[
+...X2("{J} ile {P} # $. Sence tam olarak ne oldu?",
+ S("bir kafede|sinemada|metroda|markette|düğünde|asansörde|havalimanında|kebapçıda|lunaparkta|taksinin arkasında|yurt odasında|tatil otelinde|benzinlikte|kütüphanede|plajda|AVM’de|yılbaşı partisinde|hastane koridorunda|okul bahçesinde|dağ evinde"),
+ S("tam 3 saat mahsur kaldı|birbirini hiç tanımıyormuş gibi davrandı|aynı anda aynı kişiye âşık oldu|yanlışlıkla birbirinin telefonunu aldı|yalan söyleyip ortalıktan kayboldu|birlikte rezil oldu|bahse girip kaybetti|ağlayana kadar güldü|polise yakalanacak kadar ileri gitti|birbirinin kimliğini kullandı|görünmez olmaya çalıştı|saklambaç oynayıp kayboldu|garsona kafa tuttu|bir ünlüyle karşılaştı|kavga etti ve barıştı|aynı tişörtle çıkageldi|gizli bir plan yaptı|herkesi bekletti|sırrını açık etti|sahte isimle tanıştı")),
+...X("{J} bir günlüğüne # olsa ilk ne yapardı?",S("kral|hırsız|ünlü şarkıcı|okul müdürü|casus|belediye başkanı|YouTuber|dedektif|şef|uzaylı|süper kahraman|mafya babası|pilot|doktor|sihirbaz|futbolcu|kâhin|politikacı|korsan|astronot|DJ|model|general|yazar|çocuk")),
+...X("{J}’in # konusundaki en büyük yalanı ne?",S("yaşı|ehliyeti|diyeti|parası|eski sevgilileri|sınav notları|işi|uyku saati|yemek yapması|dil bilgisi|spor hayatı|saç rengi|ayakkabı numarası|boyu|en büyük korkusu|telefon pili|geç kalması|ev temizliği|aile geçmişi|gizli yeteneği")),
+...X("{P} {J}’e # hediye etse {J} ne yapardı?",S("bir saksı bitki|kullanılmış bir kitap|dev bir peluş|sahte bir saat|bir kutu çorap|kendi fotoğrafı|bilet kuyruğundan bir yer|bir tavuk|eski bir telefon|tek kullanımlık bir kamera|dev bir pasta|şarkı sözü yazılı kart|tek ayakkabı|yarım yenmiş çikolata|bir akvaryum")),
+...X("{J}’in telefonunda # çıksa ilk kim görmeli?",S("en garip arama geçmişi|gizli bir klasör|20 tane aynı selfie|en utanç verici ses kaydı|yarım yazılmış bir mesaj|eski bir sevgili ekran görüntüsü|gece 3’te açılmış bir uygulama|komik takma isimler|bir sürü silinmiş fotoğraf|gizli not|garip bir alarm|bin tane okunmamış bildirim|şüpheli bir arama|müthiş kötü bir oyun|tuhaf bir playlist")),
+"{J}’in {P} hakkında grup sohbetinde asla yazmayacağı cümle ne?","{J}’in hayatındaki dönüm noktası bir {C} olsaydı hangisi olurdu?","{J} ile {P} kardeş olsa kim kimin parasını harcardı?","{J}’i 10 saniyede tarif eden tek bir kelime ne?","{P} {J} hakkında bir şarkı yazsa adı ne olurdu?","{J}’in cenaze konuşmasını {P} yapsa ilk cümlesi ne olurdu?","Grup bir film olsa {J} hangi rol olurdu?","{J}’in biyografisinin adı ne olurdu?","{J}’in diziye çıksa rolü ne olurdu?","{P} {J}’in telefonunu eline alsa ilk ne bakar?","{J} bir {C} olsa {P} onu neden satın alırdı?","{J}’in dünyayı kurtaran gizli yeteneği ne?","{J}’in grupta kimsenin bilmediği tuhaf alışkanlığı ne?","{J} bir restoran açsa adı ne olur, menüde ne olur?","{J} 24 saat {P} olsa ilk ne yapar?"
+],
+spicy:[
+...X2("{J} # {P} ile baş başa kalsa, $?",
+ S("ışıklar sönünce|gece yarısı kimsesiz sahilde|sarhoş bir partide|tatilde aynı odada|asansör arızalanınca|kamp çadırında|şişe çevirmece oynarken|yılbaşında saat 12’de|havuz başında|karaoke gecesinde|aynı battaniye altında film izlerken|eski sevgili de yanındayken|yağmurda tek şemsiye altında|dans pistinde|doğum günü partisinde|taksinin arkasında|gece mesajlaşırken|ev partisinde|ıssız bir yolda|konserde kalabalığın ortasında"),
+ S("ilk hamleyi kim yapar|kim daha çok kızarır|kim ilk kaçar|sabaha kadar ne konuşurlar|kim daha cesur davranır|kim pişman olur|ertesi gün nasıl davranırlar|kim kimin mesajını bekler|hangi yalanla çıkıp giderler|en komik şey ne olur|kim kimin kalbini kırar|grup bunu nasıl öğrenir|kim ilk güler|kim sarılmaya yeltenir|kim topu taca atar|kim ilk itiraf eder|kim çaktırmadan telefona bakar|kim ilk suçu üstlenir|sırrı ilk kim açık eder|kim bunu bir daha asla anmaz")),
+...X("{J}’in # attığı en pişman olunacak mesaj ne?",S("eski sevgilisine|gizli hayranına|en yakın arkadaşına|patronuna|komşusuna|yanlış kişiye|saat 3’te yarı uykulu|sarhoşken|{P}’e|öğretmenine|mal sahibine|rakibine|yanlış gruba|çok sevdiği birine|eski aşkının annesine|DM’den bir ünlüye|doğum günü gecesi|tatilde tanıştığı birine")),
+"{J} en son ne zaman ve neden kızardı?","{J} hangi {C} yüzünden uykusuz kaldı?","{J}’in gizli flört stratejisi ne?","{J}’in ilk öpücüğü nerede ve nasıldı?","{J}’i bir gecede tavlayan kişi hangi özelliğiyle yapardı?","{J} hangi yalanı yüzünden bir ilişkiyi bitirdi?","{J}’in telefonundaki en çapkın ekran görüntüsü ne?","{J}’in ‘sadece arkadaşız’ dediği ama aslında öyle olmayan kişi kim, neden?","{P} {J}’e itiraf etse ne derdi?","{J} gizlice kimin fotoğrafına bakıyor?","{J}’in en kötü randevusu nasıldı?","{J} aşkta hangi {C} gibi davranır?","{J} ile {P} arasında hiç olmadı ama olsa ne olurdu?","{J}’in en cesur anı hangisi?","{J} bir gece kulübü açsa kapıda kimi içeri almazdı?","{J}’in flörtte kırmızı bayrağı ne?","{J} bir evlilik teklifini nasıl rezil ederdi?","{P}’in {J} hakkında gizli düşüncesi ne?"
+],
+hardcore:[
+...X2("{J}, {P}’in # $ satardı. Kime satardı, neden?",
+ S("en utanç verici fotoğrafını|telefon şifresini|gizli itirafını|çocukluk videosunu|DM’lerini|ekran görüntülerini|ses kaydını|arama geçmişini|en büyük sırrını|ilk aşkının adını|gizli takma adını|galerisindeki klasörü|banka hesabının bakiyesini|en kötü ham hâlini|en komik hatasını|sınav kâğıdını|diploma sırrını|gizli sevgilisinin ismini|çocukluk lakabını|gizli videosunu"),
+ S("bir paket çikolata karşılığında|bir tatil karşılığında|50 manata|ünlü olmak için|bir kebap karşılığında|telefon şarjı karşılığında|en yakın dostunu geri almak için|bedava bilet karşılığında|bir PlayStation karşılığında|bir yıl boyunca bedava yemek karşılığında|bir günlük özgürlük karşılığında|affedilmek için|bir ev karşılığında|tatlı bir tek öpücük karşılığında|10 beğeni karşılığında|bir saatlik sessizlik karşılığında|müthiş bir sahne karşılığında|sınavı geçmek için|bir sevgilinin bir gün aşkı için|sırf eğlence için")),
+...X("{J} # {P}’i grubun içinde nasıl rezil ederdi?",S("sinirlenince|kıskanınca|içince|intikam almak isteyince|oyun kaybedince|alay edilince|bahisi kaybedince|ses kaydı bulunca|sır öğrenince|aşk meselesinde|kapıda kalınca|para meselesinde|dedikoduyu öğrenince|yarışmayı kaybedince|ortak arkadaş yüzünden")),
+"{J}’in grup sohbetinde en çok sinir eden özelliği ne?","Kim {J}’i grup dışı bırakmak ister ve neden?","{J} ile {P}’in en büyük kavgasının sebebi ne olurdu?","{J}’in arkasından en çok ne dedikodusu yapılır?","{J}’in hayatında en büyük pişmanlığı ne?","{J} hangi dostluğu bir hata yüzünden bitirdi?","{J}’in dostluk hapishanesindeki suçu ne?","{J} bir gün dostlarına en büyük ihaneti nasıl yapardı?","{J}’i grup içinde roast edecek tek cümle ne?","{P}’in {J} hakkında asla söylemeyeceği şey ne?","{J}’in en büyük kıskançlığı kim, niçin?","{J}’in grupta herkesin bildiği ama kimsenin söylemediği tuhaflığı ne?","{J} sınıfta kalsa en çok kim sevinirdi?","{J}’in kimseye anlatmadığı utanç verici ânı ne?","{J} bir ömür boyu tek bir sır saklayacak: hangisi?","{J}’in yüz yüze söylemeyip arkadan yazacağı şey ne?","{P} {J}’in en büyük düşmanı olsa neden?","{J}’in sevgilisinden saklayacağı en büyük şey ne?","{J} hangi {C}’yi ömür boyu yasaklatırdı, neden?","{J}’in hayatında en çok yalan söylediği kişi kim?"
+]
+};
+Q.klasik.push(...X2("{J} #, ama {P} $. Bu hikâye nasıl biter?",
+ S("otobüste uyuyakaldı|kimsenin gülmediği bir fıkra anlattı|yanlış kapıyı çaldı|sırrı yanlışlıkla ağzından kaçırdı|parayı unutup kaçtı|telefonu suya düşürdü|mutfağı yaktı|sürpriz parti için yalan söyledi|tüm gün susmayı seçti|yolu kaybetti|ödevi başkasına yaptırdı|hesabı ödemeden çıktı|yanlış gruba mesaj attı|kimliğini evde unuttu"),
+ S("her şeyi videoya aldı|olay yerinden kaçtı|onu kurtarmak için yalan söyledi|sadece güldü|gizlice yardım etti|bu işten para kazandı|ünlü olmaya karar verdi|polisi aradı|sahte tanık oldu|hiçbir şey olmamış gibi davrandı|herkese anlattı|yemeğe devam etti|ona rakip oldu|ağlayarak sarıldı")));
+Q.spicy.push(...X2("{J} #, ama {P} $. Gruba kim ne söylerdi?",
+ S("ilk buluşmaya geç kaldı|aşk mesajını yanlış kişiye attı|birini kıskandırmaya çalıştı|çok çekici biriyle flört etti|gece yarısı ‘uyudun mu?’ yazdı|saatlerce story’ye baktı|eski sevgiliye mesaj yazdı|sarhoşken itiraf etti|kimseye söylemeden bir randevuya gitti|yanlış kişiye kalp gönderdi|slow dans teklif etti|çok pahalı bir hediye aldı|gizli bir hayran buldu|sevgili gibi davrandı"),
+ S("her şeyi gördü|kıskançlıktan çatladı|sessiz kaldı ve gülümsedi|hemen herkese anlattı|olayı fotoğrafladı|ona yeni bir takma ad taktı|çaktırmadan mesaj attı|ağzını bıçak açmadı|gidip bir şey içti|kızarıp kaçtı|işi ilerletmeye çalıştı|araya girdi|sırrı sakladı|yanlışlıkla ortaya döktü")));
+Q.hardcore.push(...X2("{J} #, {P} de $. Sence kim haklı?",
+ S("grubun parasını harcadı|sırrı ifşa etti|doğum gününü unuttu|yalan söylerken yakalandı|kimseye haber vermeden gitti|söz verip tutmadı|bir şakayı çok ileri götürdü|herkesin önünde laf soktu|saatlerce görmezden geldi|ödünç aldığı şeyi kaybetti|başkasının hikâyesini kendi gibi anlattı|ekran görüntüsü aldı|ortak arkadaşı ayırdı|kimsenin yokluğunu fark etmedi"),
+ S("bunu asla affetmedi|kafayı yedi|intikam almaya karar verdi|gruba rapor verdi|sessizce ayrıldı|durumu şakaya vurdu|kanıt topladı|herkesi aradı|bir daha konuşmadı|ağlayıp gülmeyi seçti|iyi niyetle mesaj attı|ortalığı karıştırdı|olaya ‘sorun yok’ dedi|konuyu açık açık konuştu")));
 let db,uid,me={name:"",pic:""},code="",R=null,P=[],A=[],K=[],unsub=[],viewKey="",draft="",qdraft="",done={},QS=[],used=[];
 const av=(p,s=40)=>p&&p.pic?`<img class="av" width="${s}" height="${s}" src="${p.pic}" alt="">`:`<span class="av" style="width:${s}px;height:${s}px">${esc((p&&p.name||"?")[0]||"?")}</span>`;
 const pl=id=>P.find(p=>p.id==id)||{name:"?"};
@@ -245,9 +266,10 @@ function startRound(n){
   const dm=m=="ozel"||!Q[m]?"klasik":m,sn=seenGet();sn[dm]=sn[dm]||[];
   raw=gen(dm,sn[dm]);
   if(!raw){sn[dm]=[];raw=gen(dm,[])||pick(Q[dm])}
-  used.push(raw);sn[dm].push(raw);if(sn[dm].length>700)sn[dm].shift();seenSet(sn);
+  used.push(raw);sn[dm].push(raw);if(sn[dm].length>4000)sn[dm].shift();seenSet(sn);
  }
- return{phase:"answer",round:n,judge,q:raw.split("{J}").join(pl(judge).name)};
+ const oth=R.order.filter(u=>u!=judge),pn=pl(pick(oth)).name;
+ return{phase:"answer",round:n,judge,q:raw.split("{J}").join(pl(judge).name).split("{P}").join(pn)};
 }
 
 /* ---------- Kartlar ---------- */
