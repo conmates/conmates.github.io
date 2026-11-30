@@ -39,6 +39,7 @@ textarea{min-height:110px;resize:vertical}
 canvas{width:100%;border-radius:18px;background:#0c0817;border:2px solid var(--card2);touch-action:manipulation;display:block}
 .logo{display:block;width:min(240px,70%);height:auto;margin:8px 0 4px}
 .err{color:var(--pink);min-height:1.2em}
+.tm{color:var(--cyan);font-weight:800;font-size:1rem}.tm.low{color:var(--pink)}
 #bk{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(10px,calc(50% - 222px));z-index:20;width:36px;height:36px;padding:0;border-radius:50%;font-size:1.15rem;line-height:1;background:var(--card2);border:2px solid var(--card2)}
 #bk[hidden]{display:none}
 #app.hb{padding-top:62px}
@@ -248,6 +249,14 @@ const isHost=()=>R&&R.host==uid;
 function hostLogic(){
  if(!isHost()||!R)return;
  const r=R.round;
+ if(R.phase=="answer"&&!done["t"+code+r]){
+  done["t"+code+r]=1;
+  setTimeout(()=>{
+   if(!R||!isHost()||R.phase!="answer"||R.round!=r)return;
+   if(A.some(a=>a.r==r)){done["a"+r]=1;db.doc("rooms/"+code).update({phase:"judge"})}
+   else{delete done["t"+code+r];db.doc("rooms/"+code).update(startRound(r))}
+  },(ANS_SEC+2)*1000);
+ }
  if(R.phase=="answer"&&!done["a"+r]&&A.filter(a=>a.r==r).length>=R.order.length-1){done["a"+r]=1;db.doc("rooms/"+code).update({phase:"judge"})}
  if(R.phase=="judge"&&!done["k"+r]){
   const k=K.find(k=>k.r==r);
@@ -289,24 +298,39 @@ function updateBoard(){
   if(a&&!el.classList.contains("open")){el.querySelector(".pt").textContent=a.t;el.classList.add("open")}
  });
 }
+const ANS_SEC=40;let tInt=0,tEnd=0,tRound="",tSent="";
+function timerSetup(ph,r,mine){
+ clearInterval(tInt);if(ph!="answer")return;
+ if(tRound!=code+"|"+r+"|"+R.q){tRound=code+"|"+r+"|"+R.q;tEnd=Date.now()+ANS_SEC*1000}
+ const upd=()=>{
+  const sec=Math.max(0,Math.ceil((tEnd-Date.now())/1000)),el=$("#tm");
+  if(el){el.textContent="⏱ "+sec;el.classList.toggle("low",sec<=10)}
+  if(sec==0&&!mine&&R.judge!=uid&&tSent!=tRound){
+   tSent=tRound;const t=$("#t"),v=t?t.value.trim():"";
+   if(v){draft="";db.doc(`rooms/${code}/answers/${r}_${uid}`).set({r,uid,t:v})}
+  }
+ };
+ upd();tInt=setInterval(upd,250);
+}
 /* ---------- Ekranlar ---------- */
 function tick(){
  if(!R){if(code){app.innerHTML='<div class="card"><p>Oda bulunamadı.</p></div><button id="b">Geri</button>';$("#b").onclick=()=>leave()}return}
  hostLogic();
  const ph=R.phase,r=R.round,mine=A.some(a=>a.r==r&&a.uid==uid);
- const key=[ph,r,mine,R.winner||"",ph=="lobby"?P.length+R.mode+R.rounds+R.mix+QS.map(q=>q.id).join():""].join("|");
+ const key=[ph,r,R.q||"",mine,R.winner||"",ph=="lobby"?P.length+R.mode+R.rounds+R.mix+QS.map(q=>q.id).join():""].join("|");
  if(key!=viewKey){viewKey=key;const fq=document.activeElement&&document.activeElement.id=="qi";draw(ph,r,mine);if(fq&&$("#qi")){const q=$("#qi");q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
  updateBoard();
  const cnt=$("#cnt");if(cnt&&R.order)cnt.textContent=A.filter(a=>a.r==r).length+" / "+(R.order.length-1)+" cevap geldi";
  const bd=$("#bd");if(bd)bd.innerHTML=P.slice().sort((a,b)=>(b.dino||0)-(a.dino||0)).map(p=>`<div class="pl">${av(p,30)}<span>${esc(p.name)}</span><b>${p.dino||0}</b></div>`).join("");
 }
-const head=()=>`<div class="bar"><span>Oda ${code}</span><span>${R.phase=="lobby"||R.phase=="final"?"":"Tur "+(R.round+1)+" / "+R.rounds}</span></div>`;
+const head=()=>`<div class="bar"><span>Oda ${code}</span>${R.phase=="answer"?'<span id="tm" class="tm"></span>':""}<span>${R.phase=="lobby"||R.phase=="final"?"":"Tur "+(R.round+1)+" / "+R.rounds}</span></div>`;
 const qcard=()=>`<div class="card"><span class="tag">Yargıç: ${esc(pl(R.judge).name)}</span><div class="q">${esc(R.q)}</div></div>`;
 const dinoBox=t=>`<div class="card"><h2>${t}</h2><div id="slot"></div><div id="bd" style="margin-top:10px"></div></div>`;
 function mount(){const s=$("#slot");if(s)s.appendChild(dino.el)}
 function scoreList(){return P.slice().sort((a,b)=>(R.scores[b.id]||0)-(R.scores[a.id]||0)).map(p=>`<div class="pl">${av(p,40)}<span>${esc(p.name)}</span><b>${R.scores[p.id]||0}</b></div>`).join("")}
 function draw(ph,r,mine){
  const h=isHost();
+ timerSetup(ph,r,mine);
  if(ph=="lobby"){
   const need=P.length<3?"En az 3 oyuncu gerekli":(R.mode=="ozel"&&!QS.length?"Önce özel soru ekle":"");
   app.innerHTML=`<p>Arkadaşların bu kodla katılsın</p><div class="code">${code}</div>
@@ -327,7 +351,7 @@ function draw(ph,r,mine){
   mount();return;
  }
  if(ph=="answer"){
-  if(R.judge==uid){app.innerHTML=head()+qcard()+`<div class="card" style="text-align:center"><div class="big">Bu soru senin hakkında!</div><p id="cnt" style="margin-top:8px"></p></div>`+boardHTML(r,"view")+dinoBox("Sen beklerken, kendi yüzünle dino")}
+  if(R.judge==uid){app.innerHTML=head()+qcard()+`<div class="card" style="text-align:center"><div class="big">Bu soru senin hakkında!</div><p id="cnt" style="margin-top:8px"></p></div>`+dinoBox("Sen beklerken, kendi yüzünle dino")}
   else if(mine){app.innerHTML=head()+qcard()+`<div class="card" style="text-align:center"><div class="big">Cevabın gitti</div><p id="cnt" style="margin-top:8px"></p></div>`+boardHTML(r,"view")+dinoBox("Diğerlerini beklerken dino")}
   else{
    app.innerHTML=head()+qcard()+`<textarea id="t" maxlength="140" placeholder="Cevabın…" aria-label="Cevabın">${esc(draft)}</textarea><button class="go" id="ok">Gönder</button><p id="cnt"></p>`+boardHTML(r,"view");
